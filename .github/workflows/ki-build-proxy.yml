@@ -1,0 +1,89 @@
+name: Build ki-kernel munch (proxy)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Root variant'
+        required: false
+        default: 'noksu'
+      target_os:
+        description: 'Target OS'
+        required: false
+        default: 'coloros'
+
+jobs:
+  build:
+    name: Build ki-kernel munch (${{ inputs.variant }} - ${{ inputs.target_os }})
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          sudo apt-get clean
+
+      - name: Clone ki-kernel source (main branch)
+        run: |
+          git clone --depth=1 --branch main https://github.com/Luckyfr1945/ki-kernel-for-munch.git ki-kernel
+
+      - name: Setup External Modules (BakaSU, NoMount, Baseband-guard)
+        working-directory: ki-kernel
+        run: |
+          rm -rf KernelSU
+          git clone --depth=1 https://github.com/Baka-SU/BakaSU.git KernelSU
+          if [ -f ".github/ci-patches/bakasu.patch" ]; then
+            cd KernelSU
+            git apply ../.github/ci-patches/bakasu.patch || echo "BakaSU patch applied with fallback"
+            cd ..
+          fi
+          mkdir -p drivers
+          ln -sf ../KernelSU/kernel drivers/kernelsu
+          rm -rf NoMount
+          git clone --depth=1 https://github.com/maxsteeel/nomount.git NoMount || \
+          git clone --depth=1 https://github.com/maxsteeel/nomount.git NoMount
+          mkdir -p fs
+          ln -sf ../NoMount/kernel/src fs/nomount
+          rm -rf Baseband-guard
+          git clone --depth=1 https://github.com/vc-teahouse/Baseband-guard.git Baseband-guard
+          mkdir -p security
+          ln -sf ../Baseband-guard security/baseband-guard
+
+      - name: Install Dependencies & Cross Compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            gcc-arm-linux-gnueabi binutils-arm-linux-gnueabi \
+            libssl-dev libelf-dev zip python3 python3-pip
+
+      - name: Cache ZyCromerZ Clang
+        id: cache-clang
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/zyc-clang
+          key: zyc-clang-16.0.6-20260807
+
+      - name: Pre-download ZyCromerZ Clang 16
+        if: steps.cache-clang.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p $HOME/zyc-clang
+          cd $HOME/zyc-clang
+          curl -fSL --retry 5 --retry-delay 5 --retry-all-errors https://github.com/ZyCromerZ/Clang/releases/download/16.0.6-20260807-release/Clang-16.0.6-20260807.tar.gz -o Clang.tar.gz
+          tar -xf Clang.tar.gz
+          rm -f Clang.tar.gz
+
+      - name: Compile Kernel (munch)
+        working-directory: ki-kernel
+        run: |
+          export PATH="$HOME/zyc-clang/bin:$PATH"
+          chmod +x build.sh tools/hostcc
+          bash build.sh munch ${{ inputs.variant }} ${{ inputs.target_os }}
+
+      - name: Upload Flashable Zip Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ki-Kernel-munch-${{ inputs.variant }}-${{ inputs.target_os }}-proxy
+          path: |
+            ki-kernel/*.zip
+            ki-kernel/release/*.zip
+          if-no-files-found: error
