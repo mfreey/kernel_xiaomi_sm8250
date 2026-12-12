@@ -57,10 +57,15 @@ jobs:
 
 
 
-      - name: Apply stock charging-domain revert patch
+      - name: Clear ccache
         working-directory: ki-kernel
         run: |
-          git apply -v ../ci-patches/stock-charging-revert.patch
+          rm -rf .ccache out
+
+      - name: Apply gold-badge fix patch
+        working-directory: ki-kernel
+        run: |
+          git apply -v ../ci-patches/gold-badge-fix.patch
 
       - name: Install Dependencies & Cross Compilers
         run: |
