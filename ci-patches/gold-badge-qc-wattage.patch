@@ -1,0 +1,36 @@
+--- a/drivers/power/supply/qcom/smb5-lib-munch.c
++++ b/drivers/power/supply/qcom/smb5-lib-munch.c
+@@ -9396,7 +9396,7 @@
+ 	}
+ 
+ 	if (chg->is_qc_class_b || chg->real_charger_type == POWER_SUPPLY_TYPE_USB_HVDCP_3P5)
+-		return QUICK_CHARGE_FLASH;
++		return QUICK_CHARGE_TURBE;	/* jinbiao: gold-badge tier 4 for QC adapters */
+ 
+ 	if ((chg->real_charger_type == POWER_SUPPLY_TYPE_USB_DCP) &&
+ 			(chg->hvdcp_recheck_status || chg->fake_plug_out == true))
+@@ -9482,7 +9482,23 @@
+ 			rc = power_supply_get_property(chg->usb_psy,
+ 						POWER_SUPPLY_PROP_APDO_MAX, &pval);
+ 			apdo_max = pval.intval;
+-			/*pr_info("apdo_max:%d\n", apdo_max);*/
++			if (apdo_max <= 0) {
++				/*
++				 * jinbiao wattage fix: QC/HVDCP adapters carry no APDO,
++				 * so power_max reports 0W while the tier is forced to 4.
++				 * Fall back to the negotiated max voltage x current.
++				 */
++				union power_supply_propval v_uv = {0, }, i_ua = {0, };
++				power_supply_get_property(chg->usb_psy,
++						POWER_SUPPLY_PROP_VOLTAGE_MAX, &v_uv);
++				power_supply_get_property(chg->usb_psy,
++						POWER_SUPPLY_PROP_CURRENT_MAX, &i_ua);
++				if (v_uv.intval > 0 && i_ua.intval > 0)
++					apdo_max = (v_uv.intval / 1000) * (i_ua.intval / 1000)
++							/ 1000;	/* uV*uA -> mW */
++			}
++			pr_info("smb5: adapter power_max=%d mW (jinbiao fallback)\n",
++				apdo_max);
+ 			return apdo_max;
+ 		}
+ 	}
