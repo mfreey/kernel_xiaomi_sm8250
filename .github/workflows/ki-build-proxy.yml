@@ -48,6 +48,13 @@ jobs:
           mkdir -p security
           ln -sf ../Baseband-guard security/baseband-guard
 
+      - name: Checkout patch files
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ci-patches
+          sparse-checkout-cone-mode: false
+
       - name: Apply gold-badge fast-charge defaults patch
         working-directory: ki-kernel
         run: |
