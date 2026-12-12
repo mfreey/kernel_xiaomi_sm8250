@@ -57,10 +57,10 @@ jobs:
 
 
 
-      - name: Apply gold-badge fast-charge defaults patch
+      - name: Apply stock charging-domain revert patch
         working-directory: ki-kernel
         run: |
-          git apply -v ../ci-patches/gold-badge-defaults.patch ../ci-patches/gold-badge-qc-wattage.patch
+          git apply -v ../ci-patches/stock-charging-revert.patch
 
       - name: Install Dependencies & Cross Compilers
         run: |
