@@ -17,6 +17,13 @@ jobs:
     name: Build ki-kernel munch (${{ inputs.variant }} - ${{ inputs.target_os }})
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout patch files
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ci-patches
+          sparse-checkout-cone-mode: false
+
       - name: Free Disk Space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
@@ -48,12 +55,7 @@ jobs:
           mkdir -p security
           ln -sf ../Baseband-guard security/baseband-guard
 
-      - name: Checkout patch files
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            ci-patches
-          sparse-checkout-cone-mode: false
+
 
       - name: Apply gold-badge fast-charge defaults patch
         working-directory: ki-kernel
