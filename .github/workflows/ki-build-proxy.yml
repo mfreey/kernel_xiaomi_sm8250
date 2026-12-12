@@ -48,6 +48,11 @@ jobs:
           mkdir -p security
           ln -sf ../Baseband-guard security/baseband-guard
 
+      - name: Apply gold-badge fast-charge defaults patch
+        working-directory: ki-kernel
+        run: |
+          git apply -v ../ci-patches/gold-badge-defaults.patch
+
       - name: Install Dependencies & Cross Compilers
         run: |
           sudo apt-get update
