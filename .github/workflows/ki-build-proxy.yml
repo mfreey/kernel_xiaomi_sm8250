@@ -60,7 +60,7 @@ jobs:
       - name: Apply gold-badge fast-charge defaults patch
         working-directory: ki-kernel
         run: |
-          git apply -v ../ci-patches/gold-badge-defaults.patch
+          git apply -v ../ci-patches/gold-badge-defaults.patch ../ci-patches/gold-badge-qc-wattage.patch
 
       - name: Install Dependencies & Cross Compilers
         run: |
