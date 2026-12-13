@@ -30,9 +30,24 @@ jobs:
             clang lld llvm device-tree-compiler \
             libssl-dev libelf-dev zip python3 python3-pip
 
+      - name: Replace device tree with munch
+        working-directory: psyche
+        run: |
+          cp ../patches/ci-patches/munch.dts arch/arm64/boot/dts/qcom/sm8250-xiaomi-psyche-6.18.dts
+
       - name: Build psyche kernel
         working-directory: psyche
         run: |
           export ARCH=arm64 LLVM=1 LOCALVERSION=""
           export JOBS=$(nproc)
           bash build-psyche.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: psyche-munch-kernel
+          path: |
+            psyche/out/Image
+            psyche/out/modules/
+            psyche/out/*.dtb
+          if-no-files-found: error
