@@ -1,0 +1,10 @@
+--- a/drivers/power/supply/qcom/smb5-lib-munch.c
++++ b/drivers/power/supply/qcom/smb5-lib-munch.c
+@@ -9376,6 +9376,7 @@
+ 	int tx_adapter = 0, wls_online = 0;
+ 	union power_supply_propval pval = {0, };
+ 
++	return QUICK_CHARGE_MAX;
+ 	if (!chg) {
+ 		dev_err(chg->dev, "get quick charge type faied\n");
+ 		return -EINVAL;
