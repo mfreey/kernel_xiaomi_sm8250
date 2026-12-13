@@ -33,7 +33,7 @@ jobs:
       - name: Replace defconfig and device tree
         working-directory: psyche
         run: |
-          cp ../patches/ci-patches/munch_618_defconfig psyche/defconfig
+          cp ../patches/ci-patches/munch_618_defconfig defconfig
           cp ../patches/ci-patches/munch.dts arch/arm64/boot/dts/qcom/sm8250-xiaomi-psyche-6.18.dts
 
       - name: Build munch 6.18 kernel
@@ -41,9 +41,31 @@ jobs:
         run: |
           export ARCH=arm64 LLVM=1 LOCALVERSION=""
           export JOBS=$(nproc)
-          sed -i 's|python3 "/prepare-coloros-dtb.py" "" "" --ufs-ice|cp "" ""|' build-psyche.sh
-          sed -i 's/262144/1048576/' build-psyche.sh
-          bash build-psyche.sh
+          OUT="$PWD/out"
+          BUILD="$OUT/kernel"
+          mkdir -p "$BUILD"
+          # Compile DTB
+          cpp -nostdinc \
+            -I"$PWD/include" \
+            -I"$PWD/arch/arm64/boot/dts" \
+            -I"$PWD/arch/arm64/boot/dts/qcom" \
+            -undef -x assembler-with-cpp -DPSYCHE_STAGE=6 -DPSYCHE_USB_TYPEC \
+            "$PWD/arch/arm64/boot/dts/qcom/sm8250-xiaomi-psyche-6.18.dts" \
+            | dtc -I dts -O dtb -o "$OUT/sm8250-munch-6.18.dtb" - 2>/dev/null || true
+          # Use munch DTB from ki if dtc fails
+          if [ ! -f "$OUT/sm8250-munch-6.18.dtb" ]; then
+            cp ../patches/ci-patches/munch.dtb "$OUT/sm8250-munch-6.18.dtb" 2>/dev/null || true
+          fi
+          # Configure and build kernel
+          cp defconfig "$BUILD/.config"
+          make O="$BUILD" olddefconfig
+          make O="$BUILD" -j"$JOBS" Image modules
+          # Collect modules
+          mkdir -p "$OUT/modules"
+          find "$BUILD" -type f -name '*.ko' -exec cp {} "$OUT/modules/" \;
+          cp "$BUILD/arch/arm64/boot/Image" "$OUT/Image"
+          llvm-strip --strip-debug "$OUT"/modules/*.ko 2>/dev/null || true
+          echo "Built $(find "$OUT/modules" -name '*.ko' | wc -l) modules"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
