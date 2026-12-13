@@ -40,8 +40,9 @@ jobs:
         run: |
           export ARCH=arm64 LLVM=1 LOCALVERSION=""
           export JOBS=$(nproc)
-          # Skip DTS validation (munch DTS from decompiled DTB has different structure)
+          # Skip DTS validation and increase DTB size limit for munch
           sed -i 's|python3 "$SCRIPT_DIR/prepare-coloros-dtb.py" "$RAW_DTB" "$FINAL_DTB" --ufs-ice|cp "$RAW_DTB" "$FINAL_DTB"|' build-psyche.sh
+          sed -i 's/262144/1048576/' build-psyche.sh
           bash build-psyche.sh
 
       - name: Upload artifacts
