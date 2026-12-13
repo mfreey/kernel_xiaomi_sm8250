@@ -1,0 +1,41 @@
+name: Build psyche 6.18 for munch
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build psyche 6.18 munch
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout patch files
+        uses: actions/checkout@v4
+        with:
+          repository: mfreey/kernel_xiaomi_sm8250
+          path: patches
+
+      - name: Clone psyche source
+        run: |
+          git clone --depth=1 https://github.com/hanliu660-gif/android_kernel_xiaomi_psyche.git psyche
+
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          sudo apt-get clean
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            libssl-dev libelf-dev zip python3 python3-pip \
+            device-tree-compiler
+
+      - name: Build psyche kernel
+        working-directory: psyche
+        run: |
+          export ARCH=arm64 LLVM=1 LOCALVERSION=""
+          export JOBS=$(nproc)
+          # Apply munch device tree patch
+          git apply ../patches/ci-patches/psyche-munch-dtb.patch || true
+          bash build-psyche.sh
