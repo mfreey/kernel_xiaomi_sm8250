@@ -44,34 +44,19 @@ jobs:
           OUT="$PWD/out"
           BUILD="$OUT/kernel"
           mkdir -p "$BUILD"
-          # Compile DTB
-          cpp -nostdinc \
-            -I"$PWD/include" \
-            -I"$PWD/arch/arm64/boot/dts" \
-            -I"$PWD/arch/arm64/boot/dts/qcom" \
-            -undef -x assembler-with-cpp -DPSYCHE_STAGE=6 -DPSYCHE_USB_TYPEC \
-            "$PWD/arch/arm64/boot/dts/qcom/sm8250-xiaomi-psyche-6.18.dts" \
-            | dtc -I dts -O dtb -o "$OUT/sm8250-munch-6.18.dtb" - 2>/dev/null || true
-          # Use munch DTB from ki if dtc fails
           if [ ! -f "$OUT/sm8250-munch-6.18.dtb" ]; then
             cp ../patches/ci-patches/munch.dtb "$OUT/sm8250-munch-6.18.dtb" 2>/dev/null || true
           fi
-          # Generate psyche-probe-dtb.inc from DTB
-          python3 - "$OUT/sm8250-munch-6.18.dtb" "$PWD/arch/arm64/kernel/psyche-probe-dtb.inc" <<'PY'
-from pathlib import Path
-import sys
-data = Path(sys.argv[1]).read_bytes()
-lines = [
-    "\t" + ", ".join(f"0x{b:02x}" for b in data[s:s+16]) + ",\n"
-    for s in range(0, len(data), 16)
-]
-Path(sys.argv[2]).write_text("".join(lines), encoding="utf-8", newline="\n")
-PY
-          # Configure and build kernel
+          python3 -c "
+          from pathlib import Path
+          import sys
+          data = Path(sys.argv[1]).read_bytes()
+          lines = ['\t' + ', '.join('0x%02x' % b for b in data[s:s+16]) + ',\n' for s in range(0, len(data), 16)]
+          Path(sys.argv[2]).write_text(''.join(lines), encoding='utf-8', newline='\n')
+          " "$OUT/sm8250-munch-6.18.dtb" "$PWD/arch/arm64/kernel/psyche-probe-dtb.inc"
           cp defconfig "$BUILD/.config"
           make O="$BUILD" olddefconfig
           make O="$BUILD" -j"$JOBS" Image modules
-          # Collect modules
           mkdir -p "$OUT/modules"
           find "$BUILD" -type f -name '*.ko' -exec cp {} "$OUT/modules/" \;
           cp "$BUILD/arch/arm64/boot/Image" "$OUT/Image"
