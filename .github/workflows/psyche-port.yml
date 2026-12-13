@@ -56,6 +56,17 @@ jobs:
           if [ ! -f "$OUT/sm8250-munch-6.18.dtb" ]; then
             cp ../patches/ci-patches/munch.dtb "$OUT/sm8250-munch-6.18.dtb" 2>/dev/null || true
           fi
+          # Generate psyche-probe-dtb.inc from DTB
+          python3 - "$OUT/sm8250-munch-6.18.dtb" "$PWD/arch/arm64/kernel/psyche-probe-dtb.inc" <<'PY'
+from pathlib import Path
+import sys
+data = Path(sys.argv[1]).read_bytes()
+lines = [
+    "\t" + ", ".join(f"0x{b:02x}" for b in data[s:s+16]) + ",\n"
+    for s in range(0, len(data), 16)
+]
+Path(sys.argv[2]).write_text("".join(lines), encoding="utf-8", newline="\n")
+PY
           # Configure and build kernel
           cp defconfig "$BUILD/.config"
           make O="$BUILD" olddefconfig
