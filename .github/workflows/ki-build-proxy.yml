@@ -62,10 +62,10 @@ jobs:
         run: |
           rm -rf .ccache out
 
-      - name: Apply stock-charging-revert-max patch
+      - name: Apply stock-charging-revert-max2 patch
         working-directory: ki-kernel
         run: |
-          git apply -v ../ci-patches/stock-charging-revert-max.patch
+          git apply -v ../ci-patches/stock-charging-revert-max2.patch
 
       - name: Install Dependencies & Cross Compilers
         run: |
