@@ -27,15 +27,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex \
-            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
-            libssl-dev libelf-dev zip python3 python3-pip \
-            device-tree-compiler
+            clang lld llvm device-tree-compiler \
+            libssl-dev libelf-dev zip python3 python3-pip
 
       - name: Build psyche kernel
         working-directory: psyche
         run: |
           export ARCH=arm64 LLVM=1 LOCALVERSION=""
           export JOBS=$(nproc)
-          # Apply munch device tree patch
-          git apply ../patches/ci-patches/psyche-munch-dtb.patch || true
           bash build-psyche.sh
