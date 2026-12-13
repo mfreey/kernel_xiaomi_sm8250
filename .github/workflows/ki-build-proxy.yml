@@ -1,4 +1,4 @@
-name: Build ki-kernel munch (proxy)
+﻿name: Build ki-kernel munch (proxy)
 
 on:
   workflow_dispatch:
@@ -29,9 +29,13 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
           sudo apt-get clean
 
-      - name: Clone ki-kernel source (beta-test branch)
+- name: Clone ki-kernel source (pinned v1.7 commit)
         run: |
           git clone --depth=1 --branch beta-test https://github.com/Luckyfr1945/ki-kernel-for-munch.git ki-kernel
+          cd ki-kernel
+          git fetch --depth=1 origin ad9be9734e3c0e606fb85a7885f1c22841d254df
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
 
       - name: Setup External Modules (BakaSU, NoMount, Baseband-guard)
         working-directory: ki-kernel
@@ -62,10 +66,18 @@ jobs:
         run: |
           rm -rf .ccache out
 
-      - name: Apply gold-badge-direct-max patch
+- name: Restore ki-kernel v1.6 charging domain (12A path, no gold-badge hack)
         working-directory: ki-kernel
         run: |
-          git apply -v ../ci-patches/gold-badge-direct-max.patch
+          P=../ci-patches/v16
+          cp -v $P/cp_qc30_munch.c        drivers/power/supply/ti/
+          cp -v $P/cp_qc30_munch.h        drivers/power/supply/ti/
+          cp -v $P/pd_policy_manager_munch.c   drivers/power/supply/ti/
+          cp -v $P/pd_policy_manager_munch.h   drivers/power/supply/ti/
+          cp -v $P/pd_policy_manager.c    drivers/power/supply/ti/
+          cp -v $P/policy_engine_munch.c  drivers/usb/pd/
+          cp -v $P/smb5-lib-munch.c       drivers/power/supply/qcom/
+          git status --short
 
       - name: Install Dependencies & Cross Compilers
         run: |
@@ -106,3 +118,4 @@ jobs:
             ki-kernel/*.zip
             ki-kernel/release/*.zip
           if-no-files-found: error
+
