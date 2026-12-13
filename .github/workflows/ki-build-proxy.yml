@@ -1,4 +1,4 @@
-﻿name: Build ki-kernel munch (proxy)
+name: Build ki-kernel munch (proxy)
 
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
           sudo apt-get clean
 
-- name: Clone ki-kernel source (pinned v1.7 commit)
+      - name: Clone ki-kernel source (pinned v1.7 commit)
         run: |
           git clone --depth=1 --branch beta-test https://github.com/Luckyfr1945/ki-kernel-for-munch.git ki-kernel
           cd ki-kernel
@@ -66,7 +66,7 @@ jobs:
         run: |
           rm -rf .ccache out
 
-- name: Restore ki-kernel v1.6 charging domain (12A path, no gold-badge hack)
+      - name: Restore ki-kernel v1.6 charging domain (12A path, no gold-badge hack)
         working-directory: ki-kernel
         run: |
           P=../ci-patches/v16
